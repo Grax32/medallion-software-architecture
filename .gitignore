@@ -1,3 +1,8 @@
+# Local runtime data and Python caches
+.data/
+__pycache__/
+*.py[cod]
+
 # Logs
 logs
 *.log

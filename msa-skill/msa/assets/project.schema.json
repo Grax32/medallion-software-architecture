@@ -1,0 +1,491 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Provisional MSA project bundle 0.1",
+  "type": "object",
+  "properties": {
+    "format_version": {
+      "const": "0.1"
+    },
+    "project": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authority": {
+          "type": "string",
+          "minLength": 1
+        },
+        "application_revision": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "scope",
+        "authority",
+        "application_revision"
+      ],
+      "additionalProperties": false
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "const": "bronze"
+              },
+              "status": {
+                "enum": [
+                  "captured",
+                  "superseded"
+                ]
+              },
+              "origin": {
+                "type": "string",
+                "minLength": 1
+              },
+              "captured_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "content": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source_revision": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "title",
+              "kind",
+              "status",
+              "origin",
+              "captured_at",
+              "content",
+              "source_revision"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "const": "silver"
+              },
+              "status": {
+                "enum": [
+                  "draft",
+                  "resolved",
+                  "superseded"
+                ]
+              },
+              "statement": {
+                "type": "string",
+                "minLength": 1
+              },
+              "epistemic_state": {
+                "enum": [
+                  "fact",
+                  "inference",
+                  "assumption",
+                  "unknown"
+                ]
+              },
+              "source_refs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/reference"
+                },
+                "minItems": 1
+              },
+              "open_questions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "title",
+              "kind",
+              "status",
+              "statement",
+              "epistemic_state",
+              "source_refs",
+              "open_questions"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "const": "specification"
+              },
+              "status": {
+                "enum": [
+                  "proposed",
+                  "active",
+                  "superseded"
+                ]
+              },
+              "plane": {
+                "enum": [
+                  "desired",
+                  "actual"
+                ]
+              },
+              "scope": {
+                "type": "string",
+                "minLength": 1
+              },
+              "predicate": {
+                "type": "string",
+                "minLength": 1
+              },
+              "verification_method": {
+                "type": "string",
+                "minLength": 1
+              },
+              "epistemic_state": {
+                "enum": [
+                  "fact",
+                  "inference",
+                  "assumption",
+                  "unknown"
+                ]
+              },
+              "source_refs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/reference"
+                }
+              },
+              "evidence_refs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/reference"
+                }
+              },
+              "decision": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "title",
+              "kind",
+              "status",
+              "plane",
+              "scope",
+              "predicate",
+              "verification_method",
+              "epistemic_state",
+              "source_refs",
+              "evidence_refs",
+              "decision"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "const": "evidence"
+              },
+              "status": {
+                "enum": [
+                  "recorded",
+                  "superseded"
+                ]
+              },
+              "application_revision": {
+                "type": "string",
+                "minLength": 1
+              },
+              "scope": {
+                "type": "string",
+                "minLength": 1
+              },
+              "method": {
+                "type": "string",
+                "minLength": 1
+              },
+              "result": {
+                "enum": [
+                  "supports",
+                  "refutes",
+                  "inconclusive",
+                  "conflicting"
+                ]
+              },
+              "locator": {
+                "type": "string",
+                "minLength": 1
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "limitations": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "title",
+              "kind",
+              "status",
+              "application_revision",
+              "scope",
+              "method",
+              "result",
+              "locator",
+              "observed_at",
+              "limitations"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "const": "discrepancy"
+              },
+              "status": {
+                "enum": [
+                  "open",
+                  "resolved",
+                  "superseded"
+                ]
+              },
+              "boundary": {
+                "enum": [
+                  "interpretive",
+                  "specification",
+                  "conformance",
+                  "observational"
+                ]
+              },
+              "subject_refs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/reference"
+                },
+                "minItems": 1
+              },
+              "finding": {
+                "type": "string",
+                "minLength": 1
+              },
+              "classification": {
+                "enum": [
+                  "mismatch",
+                  "missing",
+                  "ambiguous",
+                  "conflicting",
+                  "unknown",
+                  "stale"
+                ]
+              },
+              "resolution": {
+                "type": "string",
+                "minLength": 1
+              },
+              "dedup_key": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "title",
+              "kind",
+              "status",
+              "boundary",
+              "subject_refs",
+              "finding",
+              "classification",
+              "resolution",
+              "dedup_key"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "const": "task"
+              },
+              "status": {
+                "enum": [
+                  "proposed",
+                  "ready",
+                  "in_progress",
+                  "done",
+                  "cancelled"
+                ]
+              },
+              "discrepancy_refs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/reference"
+                },
+                "minItems": 1
+              },
+              "action": {
+                "type": "string",
+                "minLength": 1
+              },
+              "acceptance": {
+                "type": "string",
+                "minLength": 1
+              },
+              "dedup_key": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "title",
+              "kind",
+              "status",
+              "discrepancy_refs",
+              "action",
+              "acceptance",
+              "dedup_key"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "format_version",
+    "project",
+    "artifacts"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "reference": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "revision"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

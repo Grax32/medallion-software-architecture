@@ -1,0 +1,1032 @@
+@if (loading()) {
+<main class="login"><p role="status">Opening your workspace…</p></main>
+} @else if (!me()) {
+<main class="login">
+  <section class="login-card">
+    <div class="brand-mark">s</div>
+    <span class="eyebrow">SUPPORT, WITH A CLEAR SIGNAL</span>
+    <h1>A place to<br />make things work.</h1>
+    <p>Report an issue. Find its owner. Follow it through.</p>
+    @if(authMode()==='oidc'){<a class="primary" href="/api/v1/auth/login"
+      >Sign in with your organization →</a
+    >}@else if(authMode()==='demo'){
+    <form (ngSubmit)="login()">
+      <label
+        >Email<input
+          name="email"
+          type="email"
+          [(ngModel)]="email"
+          required
+          autocomplete="username" /></label
+      ><label
+        >Password<input
+          name="password"
+          type="password"
+          [(ngModel)]="password"
+          required
+          autocomplete="current-password" /></label
+      ><button class="primary" [disabled]="busy()">
+        {{busy() ? 'Signing in…' : 'Open workspace →'}}
+      </button>
+    </form>
+    }@else{
+    <p>Organizational sign-in is not configured. Contact your administrator.</p>
+    } @if(error()){
+    <p class="error" role="alert">{{error()}}</p>
+    } @if(authMode()==='demo'){
+    <aside class="demo">
+      <strong>Local development workspace</strong>
+      <p>
+        Use requester&#64;demo.local, agent&#64;demo.local, lead&#64;demo.local,
+        or admin&#64;demo.local with the password from your environment.
+      </p>
+    </aside>
+    }
+  </section>
+  <div class="login-art" aria-hidden="true">
+    <div class="orbit"></div>
+    <span>Less noise.<br />More resolution.</span
+    ><small>SIGNAL / TROUBLE DESK</small>
+  </div>
+</main>
+} @else {
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="#" (click)="$event.preventDefault();navigate('mine')"
+      ><span class="brand-mark">s</span>signal<span class="brand-dot"
+        >.</span
+      ></a
+    ><span class="workspace-label">YOUR WORKSPACE</span>
+    <nav aria-label="Main navigation">
+      <button
+        [disabled]="busy()"
+        [class.current]="view()==='mine'"
+        (click)="navigate('mine')"
+      >
+        <span aria-hidden="true">◫</span>My tickets</button
+      >@if(canSupport()){<button
+        [disabled]="busy()"
+        [class.current]="view()==='queue'"
+        (click)="navigate('queue')"
+      >
+        <span aria-hidden="true">☷</span>Team queue</button
+      >}<button
+        [disabled]="busy()"
+        [class.current]="view()==='notifications'"
+        (click)="navigate('notifications')"
+      >
+        <span aria-hidden="true">◉</span>Notifications@if(unread()){<b
+          class="count"
+          >{{unread()}}</b
+        >}</button
+      >@if(canReport()){<button
+        [disabled]="busy()"
+        [class.current]="view()==='reports'"
+        (click)="navigate('reports')"
+      >
+        <span aria-hidden="true">▥</span>Reports</button
+      >}@if(me()!.admin){<button
+        [disabled]="busy()"
+        [class.current]="view()==='admin'"
+        (click)="navigate('admin')"
+      >
+        <span aria-hidden="true">⚙</span>Administration</button
+      >}<button class="mobile-signout" (click)="logout()" [disabled]="busy()">
+        Sign out
+      </button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="system-status"><i></i> Local workspace</div>
+      <div class="person">
+        <span class="avatar">{{me()!.name.charAt(0)}}</span>
+        <div>
+          <strong>{{me()!.name}}</strong
+          ><small>{{canSupport()?'Support team':'Requester'}}</small>
+        </div>
+      </div>
+      <button class="signout" (click)="logout()" [disabled]="busy()">
+        Sign out ↗
+      </button>
+    </div>
+  </aside>
+  <main class="content">
+    <header class="topbar">
+      <span
+        >Workspace <span class="slash">/</span> {{view()==='mine'?'My
+        tickets':view()==='queue'?'Team
+        queue':view()==='admin'?'Administration':view()==='reports'?'Reports':'Notifications'}}</span
+      ><span class="topbar-note">Every issue has a next step.</span>
+    </header>
+    @if(error()){
+    <div class="banner error" role="alert">
+      {{error()}}<button (click)="error.set('')" aria-label="Dismiss error">
+        ×
+      </button>
+    </div>
+    }@if(success()){
+    <div class="banner success" role="status">{{success()}}</div>
+    } @if(selected();as t){
+    <div class="page-heading">
+      <div>
+        <button class="back" [disabled]="busy()" (click)="back()">
+          ← Back to workspace
+        </button>
+        <div class="ticket-ref">
+          {{t.reference}}
+          <span class="badge" [attr.data-status]="t.status">{{t.status}}</span>
+        </div>
+        <h1>{{t.subject}}</h1>
+      </div>
+      <button class="secondary" (click)="refresh()" [disabled]="busy()">
+        ↻ Refresh
+      </button>
+    </div>
+    <div class="detail-grid">
+      <div>
+        <section class="panel">
+          <span class="eyebrow">THE ISSUE</span>
+          <p class="body-copy">{{t.description}}</p>
+          <div class="meta-line">
+            Opened {{t.createdAt | date:'medium'}} ·
+            {{categoryName(t.categoryId)}}
+          </div>
+        </section>
+        <section class="panel">
+          <h2>
+            Activity <span class="muted">/ cycle {{t.cycle.number}}</span>
+          </h2>
+          <ol class="timeline">
+            @for(e of timeline();track e.id){
+            <li>
+              <span
+                class="timeline-dot"
+                [class.internal]="e.visibility==='internal'"
+              ></span>
+              <div class="event-meta">
+                <strong>{{e.author}}</strong
+                ><span>{{e.createdAt | date:'short'}}</span
+                >@if(e.visibility==='internal'){<b class="internal-label"
+                  >Internal note</b
+                >}
+              </div>
+              <p class="body-copy">{{e.body}}</p>
+            </li>
+            }
+          </ol>
+          @if(timelineCursor){<button
+            class="secondary"
+            (click)="moreTimeline()"
+            [disabled]="busy()"
+          >
+            Load more activity</button
+          >} @if(has('comment')){
+          <form (ngSubmit)="addComment()" class="compose">
+            <div class="compose-header">
+              <h3>Add an update</h3>
+              @if(has('internal')){<label
+                >Visibility<select
+                  aria-label="Comment visibility"
+                  name="visibility"
+                  [(ngModel)]="visibility"
+                >
+                  <option value="public">Public · requester can read</option>
+                  <option value="internal">Internal · support team only</option>
+                </select></label
+              >}
+            </div>
+            <label class="sr-only" for="comment"
+              >{{visibility==='internal'?'Internal note':'Public
+              comment'}}</label
+            ><textarea
+              id="comment"
+              name="comment"
+              [(ngModel)]="comment"
+              required
+              maxlength="10000"
+              [placeholder]="visibility==='internal'?'Visible only to this support team…':'Share an update with the requester…'"
+            ></textarea>
+            <div class="compose-footer">
+              <small
+                >{{visibility==='internal'?'Only the support team will see this
+                note.':'This update is visible to the requester.'}}</small
+              ><button class="primary" [disabled]="busy()">
+                Post {{visibility==='internal'?'note':'update'}} ↗
+              </button>
+            </div>
+          </form>
+          }
+        </section>
+      </div>
+      <aside class="detail-aside">
+        <section class="panel">
+          <h2>Ticket details</h2>
+          <dl>
+            <dt>Priority</dt>
+            <dd>
+              <span class="priority" [attr.data-priority]="t.priority"
+                >● {{t.priority}}</span
+              >
+            </dd>
+            <dt>Team</dt>
+            <dd>{{teamName(t.teamId)}}</dd>
+            <dt>Owner</dt>
+            <dd>{{name(t.ownerId)}}</dd>
+            <dt>Response target</dt>
+            <dd>
+              {{t.cycle.responseDue |
+              date:'short'}}@if(t.cycle.respondedAt){<small
+                >Responded {{t.cycle.respondedAt | date:'short'}}</small
+              >}
+            </dd>
+            <dt>Resolution target</dt>
+            <dd>{{t.cycle.resolutionDue | date:'short'}}</dd>
+          </dl>
+        </section>
+        <section class="panel actions">
+          <h2>Next step</h2>
+          @if(has('claim')){<button
+            class="primary"
+            (click)="claim()"
+            [disabled]="busy()"
+          >
+            Claim this ticket</button
+          >}@if(has('start')){<button
+            class="primary"
+            (click)="transition('start')"
+            [disabled]="busy()"
+          >
+            Start investigation</button
+          >}@if(has('resolve')){
+          <form (ngSubmit)="transition('resolve')">
+            <label
+              >Outcome<select name="code" [(ngModel)]="resolutionCode">
+                @for(code of codes;track code){
+                <option>{{code}}</option>
+                }
+              </select></label
+            ><label
+              >Resolution summary<textarea
+                name="resolution"
+                [(ngModel)]="resolution"
+                required
+                maxlength="10000"
+              ></textarea></label
+            >@if(resolutionCode==='Duplicate'){<label
+              >Related ticket ID<input
+                name="duplicate"
+                [(ngModel)]="duplicateId"
+                required /></label
+            >}<button class="primary" [disabled]="busy()">
+              Mark resolved ✓
+            </button>
+          </form>
+          }@if(has('close')||has('reopen')){<label
+            >Reason<textarea [(ngModel)]="reason" maxlength="10000"></textarea>
+          </label>
+          <div class="button-row">
+            @if(has('close')){<button
+              class="primary"
+              (click)="transition('close')"
+              [disabled]="busy()||!reason.trim()"
+            >
+              Confirm closure</button
+            >}@if(has('reopen')){<button
+              class="secondary"
+              (click)="transition('reopen')"
+              [disabled]="busy()||!reason.trim()"
+            >
+              Reopen ticket</button
+            >}
+          </div>
+          }@if(!has('claim')&&!has('start')&&!has('resolve')&&!has('close')&&!has('reopen')){
+          <p class="muted">
+            {{t.status==='Closed'?'This ticket is closed.':'The support team
+            will update this ticket as work progresses.'}}
+          </p>
+          }
+        </section>
+        @if(has('assign')){
+        <details class="panel">
+          <summary>Assignment & transfer</summary>
+          <form (ngSubmit)="assign()">
+            <label
+              >Team<select
+                name="team"
+                [(ngModel)]="assignmentTeam"
+                (ngModelChange)="assignmentOwner=''"
+              >
+                @for(team of directory().teams;track team.id){
+                <option [value]="team.id">{{team.name}}</option>
+                }
+              </select></label
+            ><label
+              >Owner<select name="owner" [(ngModel)]="assignmentOwner">
+                <option value="">Unassigned (new tickets only)</option>
+                @for(user of owners();track user.id){
+                <option [value]="user.id">{{user.name}}</option>
+                }
+              </select></label
+            ><label
+              >Reason<input
+                name="reason"
+                [(ngModel)]="reason"
+                required /></label
+            ><button class="secondary" [disabled]="busy()">
+              Save assignment
+            </button>
+          </form>
+        </details>
+        } @if(has('edit')){
+        <details class="panel">
+          <summary>Category & priority</summary>
+          <form (ngSubmit)="edit()">
+            <label
+              >Category<select name="category" [(ngModel)]="editCategory">
+                @for(c of directory().categories;track c.id){
+                <option [value]="c.id">{{c.name}}</option>
+                }
+              </select></label
+            ><label
+              >Priority<select name="priority" [(ngModel)]="editPriority">
+                @for(p of priorities;track p){
+                <option>{{p}}</option>
+                }
+              </select></label
+            ><label
+              >Reason<input
+                name="reason"
+                [(ngModel)]="editReason"
+                required /></label
+            ><button class="secondary" [disabled]="busy()">Save changes</button>
+          </form>
+        </details>
+        }
+        <section class="panel">
+          <h2>
+            Attachments <span class="muted">{{attachments().length}} / 10</span>
+          </h2>
+          @for(file of attachments();track file.id){
+          <div class="file">
+            @if(file.state==='clean'){<a
+              [href]="'/api/v1/attachments/'+file.id+'/download'"
+              >{{file.filename}} ↗</a
+            >}@else{<span>{{file.filename}}</span>}<small
+              >{{file.state==='pending'?'Awaiting scan':file.state}} ·
+              {{file.visibility}}</small
+            >
+          </div>
+          }@empty{
+          <p class="muted">No attachments yet.</p>
+          }@if(has('comment')){<label
+            >Attach a file@if(has('internal')){<select
+              [(ngModel)]="uploadVisibility"
+              aria-label="Attachment visibility"
+            >
+              <option value="public">Public attachment</option>
+              <option value="internal">Internal attachment</option></select
+            >}<input
+              type="file"
+              accept=".pdf,.png,.jpg,.jpeg,.txt"
+              (change)="upload($event)"
+              [disabled]="busy()" /></label
+          ><small
+            >PDF, images, or text · up to 10 MiB each. Refresh to check scanning
+            progress.</small
+          >}
+        </section>
+      </aside>
+    </div>
+    } @else if(view()==='reports') {
+    <div class="page-heading">
+      <div>
+        <span class="eyebrow">A CLEARER PICTURE</span>
+        <h1>Team performance<span class="brand-dot">.</span></h1>
+        <p>Understand the work, from first response to resolution.</p>
+      </div>
+    </div>
+    <form class="filters" (ngSubmit)="runReport()">
+      <label
+        >From<input
+          type="date"
+          name="start"
+          [(ngModel)]="reportStart"
+          required /></label
+      ><label
+        >Through<input
+          type="date"
+          name="end"
+          [(ngModel)]="reportEnd"
+          required /></label
+      ><label
+        >Team<select name="team" [(ngModel)]="reportTeam">
+          <option value="">All authorized teams</option>
+          @for(m of me()!.memberships;track m.teamId){@if(m.role==='lead'){
+          <option [value]="m.teamId">{{teamName(m.teamId)}}</option>
+          }}
+        </select></label
+      ><label class="checkbox"
+        ><input
+          type="checkbox"
+          name="exclude"
+          [(ngModel)]="excludeNonWork"
+        />Exclude duplicate/cancelled timing</label
+      ><button class="primary" [disabled]="busy()">Update report</button>
+    </form>
+    @if(report();as r){
+    <div class="metrics">
+      <article>
+        <span>Tickets created</span><strong>{{r.created}}</strong
+        ><small>Selected interval</small>
+      </article>
+      <article>
+        <span>Current backlog</span><strong>{{r.backlog}}</strong
+        ><small>{{r.awaitingClosure}} awaiting closure</small>
+      </article>
+      <article>
+        <span>First response</span
+        ><strong>{{hours(r.response.medianSeconds)}}</strong
+        ><small>Median · {{r.response.count}} cycles</small>
+      </article>
+      <article>
+        <span>Reopening rate</span
+        ><strong>{{r.reopeningRate===null?'—':percent(r.reopeningRate)}}</strong
+        ><small>As of now</small>
+      </article>
+    </div>
+    <section class="panel">
+      <h2>Service targets</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Target</th>
+            <th>Met</th>
+            <th>Breached</th>
+            <th>Pending</th>
+            <th>Compliance</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(target of ['response','resolution'];track target){
+          <tr>
+            <td>{{target==='response'?'First response':'Resolution'}}</td>
+            <td>
+              {{target==='response'?r.compliance.response.met:r.compliance.resolution.met}}
+            </td>
+            <td>
+              {{target==='response'?r.compliance.response.breached:r.compliance.resolution.breached}}
+            </td>
+            <td>
+              {{target==='response'?r.compliance.response.pending:r.compliance.resolution.pending}}
+            </td>
+            <td>
+              {{percent(target==='response'?r.compliance.response.rate:r.compliance.resolution.rate)}}
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+      <p class="muted">
+        Compliance = met ÷ (met + breached). Pending targets are excluded.
+        Targets use elapsed time, including nights and weekends.
+      </p>
+    </section>
+    <section class="panel">
+      <h2>Resolution time</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Work cycles</th>
+            <th>Count</th>
+            <th>Median</th>
+            <th>90th percentile</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Initial</td>
+            <td>{{r.resolution.initial.count}}</td>
+            <td>{{hours(r.resolution.initial.medianSeconds)}}</td>
+            <td>{{hours(r.resolution.initial.p90Seconds)}}</td>
+          </tr>
+          <tr>
+            <td>Reopened</td>
+            <td>{{r.resolution.reopened.count}}</td>
+            <td>{{hours(r.resolution.reopened.medianSeconds)}}</td>
+            <td>{{hours(r.resolution.reopened.p90Seconds)}}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="muted">
+        Response duration: cycles started in the interval with a response.
+        Resolution duration: cycles resolved in the interval.
+        {{r.awaitingResponse}} awaiting a response; {{r.noStaffResponse}} ended
+        without a staff response.
+      </p>
+      <p class="muted">
+        {{r.teamAttribution}} Snapshot: {{r.snapshotAt | date:'medium'}}.
+      </p>
+    </section>
+    <section class="panel">
+      <h2>Resolution outcomes</h2>
+      @for(outcome of r.outcomes | keyvalue;track outcome.key){
+      <div class="setting-row">
+        <span>{{outcome.key}}</span><strong>{{outcome.value}}</strong>
+      </div>
+      }
+    </section>
+    } } @else if(view()==='admin') {
+    <div class="page-heading">
+      <div>
+        <span class="eyebrow">KEEP THINGS RUNNING</span>
+        <h1>Administration<span class="brand-dot">.</span></h1>
+        <p>Teams, access, categories, and service policies.</p>
+      </div>
+    </div>
+    @if(admin();as a){
+    <div class="admin-grid">
+      <section class="panel">
+        <h2>Teams</h2>
+        @for(team of a.teams;track team.id){
+        <div class="setting-row">
+          <span
+            >{{team.name}}
+            <small
+              >{{team.intake?'Intake
+              team':team.active?'Active':'Inactive'}}</small
+            ></span
+          >
+          <div class="button-row">
+            @if(!team.intake&&team.active){<button
+              class="text-button"
+              (click)="intake(team.id)"
+              [disabled]="busy()"
+            >
+              Make intake</button
+            >}<button
+              class="text-button"
+              (click)="active('team',team.id,!team.active)"
+              [disabled]="busy()"
+            >
+              {{team.active?'Deactivate':'Activate'}}
+            </button>
+          </div>
+        </div>
+        }
+        <form class="inline-form" (ngSubmit)="addTeam()">
+          <label
+            >New team<input
+              name="name"
+              [(ngModel)]="adminName"
+              required
+              maxlength="100" /></label
+          ><button class="secondary" [disabled]="busy()">Add</button>
+        </form>
+      </section>
+      <section class="panel">
+        <h2>Categories</h2>
+        @for(c of a.categories;track c.id){
+        <div class="setting-row">
+          <span>{{c.name}}<small>{{c.active?'Active':'Inactive'}}</small></span
+          ><button
+            class="text-button"
+            (click)="active('category',c.id,!c.active)"
+            [disabled]="busy()"
+          >
+            {{c.active?'Deactivate':'Activate'}}
+          </button>
+        </div>
+        }
+        <form class="inline-form" (ngSubmit)="addCategory()">
+          <label
+            >New category<input
+              name="name"
+              [(ngModel)]="adminCategory"
+              required
+              maxlength="100" /></label
+          ><button class="secondary" [disabled]="busy()">Add</button>
+        </form>
+      </section>
+      <section class="panel">
+        <h2>Team membership</h2>
+        @for(m of a.memberships;track m.id){
+        <div class="setting-row">
+          <span
+            >{{adminUser(m.userId)}}<small>{{teamName(m.teamId)}}</small></span
+          ><span class="badge">{{m.role}}</span>
+        </div>
+        }
+        <form (ngSubmit)="saveMember()">
+          <label
+            >User<select name="user" [(ngModel)]="memberUser" required>
+              <option value="">Choose a user</option>
+              @for(u of a.users;track u.id){
+              <option [value]="u.id">{{u.name}}</option>
+              }
+            </select></label
+          ><label
+            >Team<select name="team" [(ngModel)]="memberTeam" required>
+              <option value="">Choose a team</option>
+              @for(t of a.teams;track t.id){
+              <option [value]="t.id">{{t.name}}</option>
+              }
+            </select></label
+          ><label
+            >Role<select name="role" [(ngModel)]="memberRole">
+              <option value="agent">Agent</option>
+              <option value="lead">Lead</option>
+              <option value="remove">Remove membership</option>
+            </select></label
+          ><button class="secondary" [disabled]="busy()">
+            Save membership
+          </button>
+        </form>
+        <small>Another administrator must change your own roles.</small>
+      </section>
+      <section class="panel">
+        <h2>Users & access</h2>
+        @for(u of a.users;track u.id){
+        <div class="setting-row">
+          <span
+            >{{u.name}}<small
+              >{{u.email}} · {{u.admin?'Administrator':'User'}}</small
+            ></span
+          >
+          <div class="button-row">
+            <button
+              class="text-button"
+              (click)="toggleAdmin(u.id,!u.admin)"
+              [disabled]="busy()||u.id===me()!.id"
+            >
+              {{u.admin?'Revoke admin':'Grant admin'}}</button
+            ><button
+              class="text-button"
+              (click)="active('user',u.id,!u.active)"
+              [disabled]="busy()||u.id===me()!.id"
+            >
+              {{u.active?'Deactivate':'Activate'}}
+            </button>
+          </div>
+        </div>
+        }
+        <details>
+          <summary>Provision an account</summary>
+          <form (ngSubmit)="addUser()">
+            <label
+              >Name<input
+                name="name"
+                [(ngModel)]="newUserName"
+                required /></label
+            ><label
+              >Email<input
+                name="email"
+                type="email"
+                [(ngModel)]="newUserEmail"
+                required /></label
+            >@if(authMode()==='oidc'){<label
+              >Identity provider subject<input
+                name="subject"
+                [(ngModel)]="newUserSubject"
+                required
+                maxlength="255" /></label
+            >}@else{<label
+              >Password<input
+                name="password"
+                type="password"
+                [(ngModel)]="newUserPassword"
+                minlength="12"
+                required
+                autocomplete="new-password" /></label
+            >}<button class="secondary" [disabled]="busy()">Create user</button>
+          </form>
+        </details>
+      </section>
+      @if(policy;as p){
+      <section class="panel wide">
+        <h2>Service targets</h2>
+        <p class="muted">
+          Elapsed seconds. Policy changes apply to new work cycles; existing
+          cycles retain their policy.
+        </p>
+        <form (ngSubmit)="savePolicy()">
+          <div class="policy-grid">
+            @for(priority of priorities;track priority){
+            <fieldset>
+              <legend>{{priority}}</legend>
+              <label
+                >Response (seconds)<input
+                  type="number"
+                  [name]="priority+'response'"
+                  [(ngModel)]="p.targets[priority].response"
+                  min="60"
+                  required /></label
+              ><label
+                >Resolution (seconds)<input
+                  type="number"
+                  [name]="priority+'resolution'"
+                  [(ngModel)]="p.targets[priority].resolution"
+                  min="60"
+                  required
+              /></label>
+            </fieldset>
+            }
+          </div>
+          <div class="inline-form">
+            <label
+              >Auto-close after (days)<input
+                type="number"
+                name="closeDays"
+                [(ngModel)]="p.closeDays"
+                min="1"
+                max="365"
+                required /></label
+            ><label
+              >Reopening window (days)<input
+                type="number"
+                name="reopenDays"
+                [(ngModel)]="p.reopenDays"
+                min="1"
+                max="365"
+                required /></label
+            ><button class="primary" [disabled]="busy()">
+              Save new policy
+            </button>
+          </div>
+        </form>
+      </section>
+      }
+      <section class="panel wide">
+        <h2>Configuration history</h2>
+        @for(event of a.audit;track event.id){
+        <div class="setting-row">
+          <span>{{event.kind}}</span
+          ><time>{{event.createdAt | date:'medium'}}</time>
+        </div>
+        }@empty{
+        <p class="muted">Configuration changes will appear here.</p>
+        }
+      </section>
+    </div>
+    } } @else if(view()==='notifications') {
+    <div class="page-heading">
+      <div>
+        <span class="eyebrow">STAY IN THE LOOP</span>
+        <h1>Your updates<span class="brand-dot">.</span></h1>
+        <p>New activity and next steps, all in one place.</p>
+      </div>
+    </div>
+    <section class="panel">
+      @for(n of notices();track n.id){<button
+        class="notice"
+        [class.unread]="!n.readAt"
+        (click)="notify(n)"
+        [disabled]="busy()"
+      >
+        <span class="notice-icon">↗</span
+        ><span
+          ><strong>{{n.kind}}</strong
+          ><small>{{n.createdAt | date:'medium'}}</small></span
+        ><span>View ticket →</span></button
+      >}@empty{
+      <div class="empty">
+        <span aria-hidden="true">◉</span>
+        <h2>You're all caught up.</h2>
+        <p>Ticket updates will appear here.</p>
+      </div>
+      }
+    </section>
+    } @else {
+    <div class="page-heading">
+      <div>
+        <span class="eyebrow"
+          >{{view()==='queue'?'A SHARED VIEW OF THE WORK':'YOUR REQUESTS, IN ONE
+          PLACE'}}</span
+        >
+        <h1>
+          {{view()==='queue'?'Keep work moving':'Let’s sort things out'}}<span
+            class="brand-dot"
+            >.</span
+          >
+        </h1>
+        <p>
+          {{view()==='queue'?'Find the next issue. Give it an owner. Make
+          progress.':'Submit an issue and follow every step toward a
+          resolution.'}}
+        </p>
+      </div>
+      <button class="primary" (click)="showCreate=true" [disabled]="busy()">
+        ＋ New ticket
+      </button>
+    </div>
+    <div class="overview">
+      <span
+        ><i class="overview-dot"></i> {{view()==='queue'?'Team workspace':'My
+        workspace'}}</span
+      ><span>{{tickets().length}}{{nextCursor?'+':''}} tickets loaded</span
+      ><button class="text-button" (click)="refresh()" [disabled]="busy()">
+        ↻ Refresh
+      </button>
+    </div>
+    <section class="panel ticket-panel">
+      <form class="filters" (ngSubmit)="filter()">
+        <label class="search-label"
+          ><span class="sr-only">Search tickets</span
+          ><input
+            name="search"
+            [(ngModel)]="search"
+            placeholder="Search subject or ticket reference…" /></label
+        ><label
+          ><span class="sr-only">Status</span
+          ><select name="status" [(ngModel)]="status">
+            <option value="">
+              {{view()==='queue'?'Active tickets':'All statuses'}}
+            </option>
+            @for(s of statuses;track s){
+            <option>{{s}}</option>
+            }
+          </select></label
+        ><label
+          ><span class="sr-only">Priority</span
+          ><select name="priority" [(ngModel)]="priority">
+            <option value="">All priorities</option>
+            @for(p of priorities;track p){
+            <option>{{p}}</option>
+            }
+          </select></label
+        ><button class="secondary" [disabled]="busy()">Search</button>
+        <details class="extra-filters">
+          <summary>More filters</summary>
+          <div class="filter-popover">
+            <label
+              >Team<select name="team" [(ngModel)]="teamFilter">
+                <option value="">All teams</option>
+                @for(t of directory().teams;track t.id){
+                <option [value]="t.id">{{t.name}}</option>
+                }
+              </select></label
+            ><label
+              >Owner<select name="owner" [(ngModel)]="ownerFilter">
+                <option value="">All owners</option>
+                @for(u of directory().users;track u.id){
+                <option [value]="u.id">{{u.name}}</option>
+                }
+              </select></label
+            ><label
+              >Category<select name="category" [(ngModel)]="categoryFilter">
+                <option value="">All categories</option>
+                @for(c of directory().categories;track c.id){
+                <option [value]="c.id">{{c.name}}</option>
+                }
+              </select></label
+            ><label
+              >At least this many hours old<input
+                type="number"
+                name="age"
+                [(ngModel)]="ageHours"
+                min="0"
+            /></label>
+          </div>
+        </details>
+      </form>
+      <div class="table-scroll">
+        <table class="ticket-table">
+          <thead>
+            <tr>
+              <th>Ticket</th>
+              <th>Status</th>
+              <th>Priority</th>
+              <th>Team / owner</th>
+              <th>Opened</th>
+              <th><span class="sr-only">Open ticket</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(t of tickets();track t.id){
+            <tr>
+              <td>
+                <button
+                  class="ticket-link"
+                  (click)="choose(t.id)"
+                  [disabled]="busy()"
+                >
+                  <small>{{t.reference}}</small><strong>{{t.subject}}</strong>
+                </button>
+              </td>
+              <td>
+                <span class="badge" [attr.data-status]="t.status"
+                  >{{t.status}}</span
+                >
+              </td>
+              <td>
+                <span class="priority" [attr.data-priority]="t.priority"
+                  >● {{t.priority}}</span
+                >
+              </td>
+              <td>
+                <span>{{teamName(t.teamId)}}</span
+                ><small>{{name(t.ownerId)}}</small>
+              </td>
+              <td class="muted">{{t.createdAt | date:'MMM d, HH:mm'}}</td>
+              <td>
+                <button
+                  class="text-button"
+                  (click)="choose(t.id)"
+                  [attr.aria-label]="'Open '+t.reference"
+                >
+                  ↗
+                </button>
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if(!tickets().length){
+      <div class="empty">
+        <span aria-hidden="true">◫</span>
+        <h2>A clear queue. A fresh start.</h2>
+        <p>
+          {{search||status?'No tickets match these filters.':'Your tickets will
+          appear here when they’re submitted.'}}
+        </p>
+        <button class="secondary" (click)="showCreate=true">
+          Create a ticket →
+        </button>
+      </div>
+      }@if(nextCursor){
+      <div class="load-more">
+        <button class="secondary" (click)="more()" [disabled]="busy()">
+          Load more tickets
+        </button>
+      </div>
+      }
+    </section>
+    <footer class="page-footer">
+      <span>Good support starts with a clear signal.</span
+      ><span>SIGNAL / TROUBLE DESK</span>
+    </footer>
+    }
+  </main>
+</div>
+@if(showCreate){
+<div class="modal-backdrop">
+  <section
+    class="modal"
+    deskDialog
+    (keydown.escape)="closeCreate()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="new-ticket-title"
+  >
+    <button
+      class="modal-close"
+      (click)="showCreate=false"
+      aria-label="Close new ticket"
+      [disabled]="busy()"
+    >
+      ×</button
+    ><span class="eyebrow">LET’S GET IT SORTED</span>
+    <h1 id="new-ticket-title">What's happening?</h1>
+    <p>Give your support team a little context.</p>
+    <form (ngSubmit)="create()">
+      <label
+        >Subject<input
+          name="subject"
+          [(ngModel)]="subject"
+          required
+          maxlength="200"
+          placeholder="A short description of the issue" /></label
+      ><label
+        >Description<textarea
+          name="description"
+          [(ngModel)]="description"
+          required
+          maxlength="10000"
+          rows="6"
+          placeholder="What happened? What were you expecting? Who is affected?"
+        ></textarea>
+      </label>
+      <div class="form-columns">
+        <label
+          >Category<select name="category" [(ngModel)]="categoryId" required>
+            @for(c of directory().categories;track c.id){
+            <option [value]="c.id">{{c.name}}</option>
+            }
+          </select></label
+        ><label
+          >Priority<select name="priority" [(ngModel)]="newPriority">
+            @for(p of priorities;track p){
+            <option>{{p}}</option>
+            }
+          </select></label
+        >
+      </div>
+      <p class="muted">You can attach files after submitting your ticket.</p>
+      @if(error()){
+      <p class="error" role="alert">{{error()}}</p>
+      }<button class="primary" [disabled]="busy()">
+        {{busy()?'Submitting…':'Submit ticket →'}}
+      </button>
+    </form>
+  </section>
+</div>
+} }

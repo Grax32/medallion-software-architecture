@@ -1,0 +1,9 @@
+{
+  "name": "medallion-specification-architecture",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Maintain and reconcile software intent, specifications, and evidence.",
+  "scripts": {
+    "build": "python3 scripts/build_plugin.py"
+  }
+}

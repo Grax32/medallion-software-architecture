@@ -1,0 +1,35 @@
+{
+  "name": "trouble-desk",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build": "npm run build -w @desk/contracts && npm run build -w @desk/api && npm run build -w @desk/web",
+    "dev": "npm run build -w @desk/contracts && concurrently -k \"npm run dev -w @desk/api\" \"npm run worker -w @desk/api\" \"npm run dev -w @desk/web\"",
+    "worker": "npm run worker -w @desk/api",
+    "db:migrate": "npm run migrate -w @desk/api",
+    "db:seed": "npm run seed -w @desk/api",
+    "test": "npm run build -w @desk/contracts && npm run test -w @desk/api",
+    "test:integration": "npm run build -w @desk/contracts && TSX_TSCONFIG_PATH=apps/api/tsconfig.json node --import tsx scripts/integration.ts",
+    "format": "prettier --write \"apps/**/*.{ts,html,css,json}\" \"packages/**/*.ts\" \"scripts/*.ts\"",
+    "format:check": "prettier --check \"apps/**/*.{ts,html,css,json}\" \"packages/**/*.ts\" \"scripts/*.ts\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:browser": "TSX_TSCONFIG_PATH=apps/api/tsconfig.json node --import tsx scripts/browser.ts",
+    "db:bootstrap": "npm run bootstrap -w @desk/api"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^24.0.0",
+    "concurrently": "^9.2.0",
+    "embedded-postgres": "^18.1.0-beta.15",
+    "prettier": "^3.6.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3"
+  }
+}

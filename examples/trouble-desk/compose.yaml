@@ -1,0 +1,71 @@
+name: signal
+services:
+  postgres:
+    image: postgres:18-bookworm
+    environment:
+      POSTGRES_USER: desk
+      POSTGRES_PASSWORD: desk
+      POSTGRES_DB: desk
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["postgres:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U desk -d desk"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  clamav:
+    image: clamav/clamav:stable
+    ports: ["127.0.0.1:3310:3310"]
+    volumes: ["clamav:/var/lib/clamav"]
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+  migrate:
+    build: { context: ., target: api }
+    environment: &environment
+      DATABASE_URL: postgresql://desk:desk@postgres:5432/desk
+      NODE_ENV: development
+      DEMO_MODE: "true"
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-local-development-only}
+      APP_ORIGIN: http://localhost:8080
+      UPLOAD_DIR: /app/.data/uploads
+      CLAMAV_HOST: clamav
+    command: ["node", "apps/api/dist/database-cli.js", "migrate"]
+    depends_on:
+      postgres: { condition: service_healthy }
+  seed:
+    build: { context: ., target: api }
+    environment: *environment
+    command: ["node", "apps/api/dist/database-cli.js", "seed"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+  api:
+    build: { context: ., target: api }
+    environment: *environment
+    volumes: ["uploads:/app/.data/uploads"]
+    depends_on:
+      seed: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  worker:
+    build: { context: ., target: api }
+    environment: *environment
+    command: ["node", "apps/api/dist/worker.js"]
+    volumes: ["uploads:/app/.data/uploads"]
+    depends_on:
+      seed: { condition: service_completed_successfully }
+  web:
+    build: { context: ., target: web }
+    ports: ["127.0.0.1:8080:80"]
+    depends_on:
+      api: { condition: service_healthy }
+volumes:
+  postgres:
+  uploads:
+  clamav:

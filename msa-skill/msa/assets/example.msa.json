@@ -1,0 +1,132 @@
+{
+  "format_version": "0.1",
+  "project": {
+    "id": "fictional-export-example",
+    "scope": "Illustrative export authorization fixture; not real observations",
+    "authority": "Fictional product owner decision in BR-1",
+    "application_revision": "fictional-build-1"
+  },
+  "artifacts": [
+    {
+      "id": "BR-1",
+      "revision": 1,
+      "kind": "bronze",
+      "title": "Fictional stakeholder decision",
+      "status": "captured",
+      "origin": "Fictional product owner; illustrative source",
+      "captured_at": "2026-01-01T12:00:00Z",
+      "content": "Only administrators may export reports.",
+      "source_revision": "fictional-notes-1"
+    },
+    {
+      "id": "SI-1",
+      "revision": 1,
+      "kind": "silver",
+      "title": "Export access rule",
+      "status": "resolved",
+      "statement": "Exporting reports requires an administrator role.",
+      "epistemic_state": "fact",
+      "source_refs": [
+        {
+          "id": "BR-1",
+          "revision": 1
+        }
+      ],
+      "open_questions": []
+    },
+    {
+      "id": "GD-1",
+      "revision": 1,
+      "kind": "specification",
+      "title": "Export requires an administrator",
+      "status": "active",
+      "plane": "desired",
+      "scope": "Report export API, authenticated non-administrator",
+      "predicate": "Export request is denied with HTTP 403.",
+      "verification_method": "API integration test with authenticated non-administrator",
+      "epistemic_state": "fact",
+      "source_refs": [
+        {
+          "id": "SI-1",
+          "revision": 1
+        }
+      ],
+      "evidence_refs": [],
+      "decision": "Fictional product owner approved the rule in BR-1."
+    },
+    {
+      "id": "EV-1",
+      "revision": 1,
+      "kind": "evidence",
+      "title": "Fictional export observation",
+      "status": "recorded",
+      "application_revision": "fictional-build-1",
+      "scope": "Report export API, authenticated non-administrator",
+      "method": "Illustrative fixture describes an API request returning HTTP 200; no test was executed.",
+      "result": "supports",
+      "locator": "inline fictional fixture: HTTP 200 with report body",
+      "observed_at": "2026-01-01T13:00:00Z",
+      "limitations": [
+        "Fictional example only; not evidence about any real application."
+      ]
+    },
+    {
+      "id": "GA-1",
+      "revision": 1,
+      "kind": "specification",
+      "title": "Export permits a non-administrator",
+      "status": "active",
+      "plane": "actual",
+      "scope": "Report export API, authenticated non-administrator",
+      "predicate": "Export request succeeds with HTTP 200.",
+      "verification_method": "API integration test with authenticated non-administrator",
+      "epistemic_state": "fact",
+      "source_refs": [],
+      "evidence_refs": [
+        {
+          "id": "EV-1",
+          "revision": 1
+        }
+      ],
+      "decision": null
+    },
+    {
+      "id": "DI-1",
+      "revision": 1,
+      "kind": "discrepancy",
+      "title": "Export authorization differs",
+      "status": "open",
+      "boundary": "conformance",
+      "subject_refs": [
+        {
+          "id": "GD-1",
+          "revision": 1
+        },
+        {
+          "id": "GA-1",
+          "revision": 1
+        }
+      ],
+      "finding": "Fictional Actual allows an operation that Desired denies.",
+      "classification": "mismatch",
+      "resolution": "Enforce the active role rule and verify both allowed and denied paths.",
+      "dedup_key": "conformance:export:non-admin"
+    },
+    {
+      "id": "TA-1",
+      "revision": 1,
+      "kind": "task",
+      "title": "Enforce export authorization",
+      "status": "proposed",
+      "discrepancy_refs": [
+        {
+          "id": "DI-1",
+          "revision": 1
+        }
+      ],
+      "action": "Check administrator authorization before exporting reports.",
+      "acceptance": "At the new application revision, non-administrators receive 403 and administrators can export; retain integration-test evidence and refresh Actual.",
+      "dedup_key": "conformance:export:non-admin:enforce-role"
+    }
+  ]
+}

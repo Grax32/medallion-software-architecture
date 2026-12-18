@@ -1,0 +1,4 @@
+interface:
+  display_name: "Medallion Specification Architecture"
+  short_description: "Reconcile software intent, specifications, and evidence"
+  default_prompt: "Use $msa to assess this project and reconcile its desired and actual software properties."
